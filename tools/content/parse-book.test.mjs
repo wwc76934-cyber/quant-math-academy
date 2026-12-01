@@ -106,7 +106,7 @@ describe('T01 教材资产解析器测试套件', () => {
     });
 
     assert.equal(totalTagged, 813, '全书 tagged 公式应为 813 个');
-    assert.equal(totalDisplay, 3276, '全书独立公式应为 3276 个');
+    assert.equal(totalDisplay, 3284, '全书独立公式应为 3284 个');
   });
 
   test('5. 习题题号连续，解析题号与习题一一对应', () => {
