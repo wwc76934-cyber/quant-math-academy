@@ -130,6 +130,7 @@ export interface ExerciseItem {
   id: string;
   number: number;
   sectionId: string | null;
+  relatedSectionId?: string;
   questionHtml: string;
   solutionHtml: string;
 }
