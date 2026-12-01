@@ -1,7 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { DifficultyBadge } from '../components/metadata/DifficultyBadge';
-import { PriorityBadge } from '../components/metadata/PriorityBadge';
 import { Button } from '../components/ui/Button';
 import { ErrorState } from '../components/ui/ErrorState';
 import { loadBook } from '../features/content/loadBook';
@@ -10,12 +8,11 @@ import { getPathSectionIds, loadPathsData, normalizePathId } from '../features/p
 import { PathsFile } from '../features/paths/types';
 import { useStore } from '../features/store/store';
 import {
-  formatCurrentDate,
   formatNumber,
   formatChinesePartLabel,
   formatPercentage,
 } from '../lib/format';
-import { learnPath, pathsPath, practicePath, progressPath, syllabusPath } from '../lib/paths';
+import { learnPath, pathsPath, progressPath, syllabusPath } from '../lib/paths';
 
 export const HomePage: React.FC = () => {
   const { store } = useStore();
@@ -78,7 +75,10 @@ export const HomePage: React.FC = () => {
     const chapter = book.chapters.find((c) => c.id === chapterId);
     if (!chapter) return null;
 
-    const section = chapter.sections.find((s) => s.id === sectionId);
+    const section = chapter.sections.find((s) => s.id === sectionId)
+      ?? (sectionId === 'summary' || sectionId === 'exercises'
+        ? { id: sectionId, anchor: sectionId, number: '', title: sectionId === 'summary' ? '本章小结' : '章末习题' }
+        : null);
     if (!section) return null;
 
     let completed = 0;
@@ -87,97 +87,30 @@ export const HomePage: React.FC = () => {
       if (status === 'done' || status === 'master') completed++;
     });
 
-    const pct = chapter.sections.length > 0
-      ? Math.round((completed / chapter.sections.length) * 100)
-      : 0;
-
     return {
       chapter,
       section,
       completed,
       total: chapter.sections.length,
-      percentage: pct,
     };
   }, [book, store.lastLocation, store.progress]);
 
   const activePathId = normalizePathId(store.path.active);
-  const activePath = useMemo(() => {
+  const selectedPath = useMemo(() => {
     if (!pathsData) return null;
     return pathsData.paths.find((p) => p.id === activePathId) || null;
   }, [pathsData, activePathId]);
 
-  // Next section across the whole book for Today panel.
-  // 1. Prefer the active path (if non-free and has incomplete sections)
-  // 2. Otherwise prefer the chapter the learner last opened so “today” does not jump back
-  const nextSectionData = useMemo(() => {
-    if (!book) return null;
-
-    // Helper map of all sections in the book
-    const sectionMap = new Map<
-      string,
-      { chapter: Book['chapters'][0]; section: Book['chapters'][0]['sections'][0] }
-    >();
-    for (const chapter of readableChapters) {
-      for (const section of chapter.sections) {
-        sectionMap.set(section.id, { chapter, section });
-      }
-    }
-
-    const activeSectionIds = getPathSectionIds(activePath);
-    if (activePath && activePath.id !== 'free' && activeSectionIds.length > 0) {
-      for (const sid of activeSectionIds) {
-        const item = store.progress[sid];
-        if (!item || (item.status !== 'done' && item.status !== 'master')) {
-          const found = sectionMap.get(sid);
-          if (found) {
-            return {
-              chapter: found.chapter,
-              section: found.section,
-              sourcePathTitle: activePath.title,
-            };
-          }
-        }
-      }
-    }
-
-    const ordered = [...readableChapters];
-    const lastChapterId = store.lastLocation?.chapterId;
-    if (lastChapterId) {
-      const idx = ordered.findIndex((c) => c.id === lastChapterId);
-      if (idx > 0) {
-        const [current] = ordered.splice(idx, 1);
-        ordered.unshift(current);
-      }
-    }
-
-    for (const chapter of ordered) {
-      for (const section of chapter.sections) {
-        const item = store.progress[section.id];
-        if (!item || (item.status !== 'done' && item.status !== 'master')) {
-          return {
-            chapter,
-            section,
-            sourcePathTitle: null,
-          };
-        }
-      }
-    }
-    return null;
-  }, [book, readableChapters, store.progress, store.lastLocation, activePath]);
-
-  // Practice & review stats for Today panel
-  const dueReviewsCount = useMemo(() => {
-    const nowIso = new Date().toISOString();
-    return Object.values(store.review).filter((r) => r.dueAt <= nowIso).length;
-  }, [store.review]);
-
-  const wrongCount = useMemo(() => {
-    return Object.keys(store.review).length;
-  }, [store.review]);
-
-  const practicedExercisesCount = useMemo(() => {
-    return Object.values(store.exercises).filter((e) => e.status !== 'unseen').length;
-  }, [store.exercises]);
+  const nextPathSectionId = selectedPath && selectedPath.id !== 'free'
+    ? getPathSectionIds(selectedPath).find(id => !['done', 'master'].includes(store.progress[id]?.status || ''))
+    : undefined;
+  const nextPathChapter = nextPathSectionId
+    ? readableChapters.find(ch => ch.sections.some(section => section.id === nextPathSectionId))
+    : undefined;
+  const now = new Date().toISOString();
+  const dueReviewsCount = Object.values(store.review).filter(
+    review => review.dueAt <= now
+  ).length;
 
   // Part map progress calculation
   const partProgressList = useMemo(() => {
@@ -234,14 +167,54 @@ export const HomePage: React.FC = () => {
 
   return (
     <main className="home shell" id="main-content">
-      {/* 1. Masthead: what this is, plus search. Kept short so returning learners reach their work fast. */}
-      <header className={`masthead${continueData ? ' masthead--compact' : ''}`}>
-        <div>
-          <h1>量化数学进阶教材</h1>
-          <p>
-            从数学语言、线性代数、概率统计，到随机分析、时间序列与量化研究。
-            每节标注难度与优先级，习题附完整解析。
-          </p>
+      <header className="study-cover">
+        <div className="study-cover__copy">
+          {continueData ? (
+            <>
+              <p className="study-cover__context">{continueData.chapter.label} · {continueData.chapter.title}</p>
+              <h1>{continueData.section.number} {continueData.section.title}</h1>
+              <p>上次读到这里。本章已完成 {continueData.completed} / {continueData.total} 节。</p>
+              <div className="study-cover__actions">
+                <Link className="btn btn--primary" to={learnPath(continueData.chapter.id, continueData.section.anchor || continueData.section.id)}>继续阅读</Link>
+                {dueReviewsCount > 0 && <Link className="btn btn--secondary" to="/practice/wrong">复习 {dueReviewsCount} 道错题</Link>}
+              </div>
+            </>
+          ) : (
+            <>
+              <h1>量化数学进阶教材</h1>
+              <p>从向量投影到因子中性化，从概率模型到风险度量，循着推导理解量化研究中的数学。</p>
+              <div className="study-cover__actions">
+                <Link className="btn btn--primary" to={learnPath('c01')}>从第 1 章开始</Link>
+                <Link className="btn btn--secondary" to={pathsPath()}>按目标选路径</Link>
+                {dueReviewsCount > 0 && <Link className="btn btn--ghost" to="/practice/wrong">复习 {dueReviewsCount} 道错题</Link>}
+              </div>
+            </>
+          )}
+        </div>
+        <figure className="projection-plate">
+          <svg viewBox="0 0 350 172" role="img" aria-label="原向量从原点指向右上方，向下作垂线得到在子空间上的正交投影。">
+            <path d="M22 140H328" stroke="var(--line-strong)" />
+            <path d="M49 140L215 37" stroke="var(--ink)" strokeWidth="2" />
+            <path d="m205 39 10-2-6 9" fill="none" stroke="var(--ink)" strokeWidth="2" />
+            <path d="M215 38V140" stroke="var(--ink-muted)" strokeDasharray="4 5" />
+            <path d="M205 140V130H215" fill="none" stroke="var(--ink-muted)" />
+            <path d="M49 140H215m-8-4 8 4-8 4" fill="none" stroke="var(--accent)" strokeWidth="3" />
+            <circle cx="49" cy="140" r="3" fill="var(--ink)" />
+            <text x="41" y="160">O</text><text x="222" y="34">原向量</text>
+            <text x="226" y="90">残差</text><text x="116" y="161" fill="var(--accent)">投影</text>
+          </svg>
+          <figcaption><Link to={learnPath('c05','c05-s3')}>5.3　正交补与投影定理</Link></figcaption>
+        </figure>
+      </header>
+      {selectedPath && selectedPath.id !== 'free' && (
+        <div className="study-cover__actions">
+          <Link className="study-path-link" to={pathsPath(selectedPath.id)}>我的学习路径 · {selectedPath.title}</Link>
+          {nextPathChapter && nextPathSectionId !== continueData?.section.id && (
+            <Link className="study-path-link" to={learnPath(nextPathChapter.id, nextPathSectionId)}>学习路径中的下一节</Link>
+          )}
+        </div>
+      )}
+      <div className="study-index">
           <div className="masthead__facts">
             <span>{book.parts.length} 篇</span>
             <span>{book.chapters.length} 章</span>
@@ -268,158 +241,6 @@ export const HomePage: React.FC = () => {
               搜索
             </Button>
           </form>
-        </div>
-      </header>
-
-      {/* 2 & 3. Grid: Continue Learning + Today */}
-      <div className="home-grid">
-        {continueData ? (
-          <section className="continue-card" aria-labelledby="continue-heading">
-            <div>
-              <div className="continue-card__label">
-                {continueData.section.priority && (
-                  <PriorityBadge priority={continueData.section.priority} />
-                )}
-                {continueData.section.difficulty && (
-                  <DifficultyBadge level={continueData.section.difficulty} />
-                )}
-              </div>
-              <h2 id="continue-heading">
-                {continueData.chapter.label}　{continueData.chapter.title}
-              </h2>
-              <div className="section">
-                上次读到 {continueData.section.number} {continueData.section.title}
-              </div>
-              <div className="bar">
-                <i style={{ width: `${continueData.percentage}%` }} />
-              </div>
-              <div className="continue-card__foot">
-                <Link
-                  to={learnPath(
-                    continueData.chapter.id,
-                    continueData.section.anchor || continueData.section.id
-                  )}
-                  className="btn btn--primary"
-                >
-                  继续阅读
-                </Link>
-                <span className="continue-card__pct">
-                  本章已完成 {continueData.completed} / {continueData.total} 节
-                </span>
-              </div>
-            </div>
-          </section>
-        ) : (
-          <section className="continue-card continue-card--empty" aria-labelledby="continue-empty-heading">
-            <div>
-              <h2 id="continue-empty-heading">从第 1 章读起，或先选一条路径</h2>
-              <div className="section">
-                第 1 章讲数学语言、证明方法与实数完备性，是全书的公共基础。
-                如果目标明确（比如准备量化实习面试），学习路径会给出按周排好的章节。
-              </div>
-              <div className="continue-card__foot">
-                <Link to={learnPath('c01')} className="btn btn--primary">
-                  从第 1 章开始
-                </Link>
-                <Link to={pathsPath()} className="btn btn--secondary">
-                  选择学习路径
-                </Link>
-                <Link to={syllabusPath()} className="btn btn--ghost">
-                  查看完整目录
-                </Link>
-              </div>
-            </div>
-          </section>
-        )}
-
-        <aside className="today" aria-label="今天">
-          <div className="today__head">
-            <span className="kicker">今天</span>
-            <span className="small muted">{formatCurrentDate()}</span>
-          </div>
-
-          <div className="today__row">
-            <span className="label">下一节</span>
-            {nextSectionData ? (
-              <>
-                <span className="value">
-                  {nextSectionData.section.number} {nextSectionData.section.title}
-                  <small>
-                    {[
-                      nextSectionData.sourcePathTitle,
-                      nextSectionData.section.minutes
-                        ? `约 ${nextSectionData.section.minutes} 分钟`
-                        : null,
-                      nextSectionData.section.priority,
-                    ]
-                      .filter(Boolean)
-                      .join(' · ') || nextSectionData.chapter.title}
-                  </small>
-                </span>
-                <Link
-                  to={learnPath(
-                    nextSectionData.chapter.id,
-                    nextSectionData.section.anchor || nextSectionData.section.id
-                  )}
-                  className="arrow"
-                  aria-label={`开始学习 ${nextSectionData.section.title}`}
-                >
-                  →
-                </Link>
-              </>
-            ) : (
-              <span className="value">
-                全部小节已读完
-                <small>剩下的是复习和错题</small>
-              </span>
-            )}
-          </div>
-
-          <div className="today__row">
-            <span className="label">复习</span>
-            <span className="value">
-              {dueReviewsCount > 0 ? (
-                <>
-                  {dueReviewsCount} 道错题今天到期
-                  <small>错题本共 {wrongCount} 道</small>
-                </>
-              ) : wrongCount > 0 ? (
-                <>
-                  今天没有到期的错题
-                  <small>错题本共 {wrongCount} 道</small>
-                </>
-              ) : (
-                <>
-                  还没有错题
-                  <small>练习中做错的题会自动收进错题本</small>
-                </>
-              )}
-            </span>
-            <Link to="/practice/wrong" className="arrow" aria-label="打开错题本">
-              →
-            </Link>
-          </div>
-
-          <div className="today__row">
-            <span className="label">练习</span>
-            <span className="value">
-              {practicedExercisesCount > 0 ? (
-                <>
-                  已做 {practicedExercisesCount} / {totalExercisesCount} 题
-                  <small>按章节继续练习</small>
-                </>
-              ) : (
-                <>
-                  共 {totalExercisesCount} 道习题
-                  <small>按章节练习，答完可看解析</small>
-                </>
-              )}
-            </span>
-            <Link to={practicePath()} className="arrow" aria-label="前往练习页面">
-              →
-            </Link>
-          </div>
-        </aside>
       </div>
 
       {/* 4. Learning Paths */}
@@ -440,7 +261,7 @@ export const HomePage: React.FC = () => {
                   const s = store.progress[sid];
                   return s && (s.status === 'done' || s.status === 'master');
                 }).length;
-          const totalSecs = path.id === 'free' ? 219 : path.totalSections;
+          const totalSecs = path.id === 'free' ? totalSections : path.totalSections;
           const pct =
             totalSecs > 0 ? Math.round((completedCount / totalSecs) * 100) : 0;
           const modeLabel = path.code === 'D' ? '自由阅读' : `路径 ${path.code}`;
