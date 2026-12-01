@@ -1393,10 +1393,14 @@
   white-space: normal;
 }
 @media (max-width: 640px) {
-  .math-inline .katex .katex-base {
+  /* Keep KaTeX boxes intact. Operators can still separate adjacent bases.
+     A single oversized expression scrolls inside its own line. */
+  .math.math-inline {
+    display: inline-block;
     max-width: 100%;
-    white-space: normal;
-    overflow-wrap: anywhere;
+    overflow-x: auto;
+    vertical-align: middle;
+    padding-block: .18em;
   }
 }
 
