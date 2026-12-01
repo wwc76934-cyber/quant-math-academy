@@ -631,7 +631,7 @@ export function renderChapter(chapter, metadata = null, options = {}) {
     summaryHtml = `<h2 id="${chapterId}-summary">本章小结</h2>\n${renderedSummary}`;
   }
 
-  // 3. Exercises (sectionId remains null from T01 as per spec, chapter-end exercises)
+  // 3. Chapter-end exercises; reviewed metadata may link them to a section.
   const exercises = [];
   for (const ex of chapter.exercises || []) {
     const cleanQuestionMd = stripExerciseNumberPrefix(ex.markdown, ex.number);
@@ -669,6 +669,7 @@ export function renderChapter(chapter, metadata = null, options = {}) {
 
   // 4. Sections
   const sections = [];
+  const exercisesById = new Map(exercises.map(ex => [ex.id, ex]));
   for (const s of chapter.sections) {
     const secHtml = renderSection(s, chapter, {
       chapterId,
@@ -683,7 +684,15 @@ export function renderChapter(chapter, metadata = null, options = {}) {
         : rawMetaSections[s.id]
       : null;
     const meta = metaSec || null;
-    const exerciseIds = s.exerciseIds || [];
+    const exerciseIds = [...new Set([...(s.exerciseIds || []), ...(meta?.exerciseIds || [])])];
+    for (const id of exerciseIds) {
+      const exercise = exercisesById.get(id);
+      if (!exercise || (exercise.relatedSectionId && exercise.relatedSectionId !== s.id)) {
+        errors.push({ code: 'INVALID_EXERCISE_LINK', chapterId, message: `Invalid exercise link: ${s.id} / ${id}` });
+      } else {
+        exercise.relatedSectionId = s.id;
+      }
+    }
 
     sections.push({
       id: s.id,

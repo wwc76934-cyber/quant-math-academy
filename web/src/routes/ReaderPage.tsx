@@ -372,7 +372,7 @@ export const ReaderPage: React.FC = () => {
 
         setCurrentSectionId((prev) => {
           if (prev !== activeId) {
-            window.history.replaceState(null, '', `#${activeId}`);
+            window.history.replaceState(window.history.state, '', `#${activeId}`);
             setLastLocation({
               chapterId,
               sectionId: activeId,
@@ -584,7 +584,7 @@ export const ReaderPage: React.FC = () => {
     if (el) {
       const top = el.getBoundingClientRect().top + window.scrollY - 170;
       window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
-      window.history.replaceState(null, '', `#${id}`);
+      window.history.replaceState(window.history.state, '', `#${id}`);
       setCurrentSectionId(id);
     }
   };
@@ -799,6 +799,9 @@ export const ReaderPage: React.FC = () => {
             {/* Render Each Section */}
             {chapterData.sections.map((section: SectionData) => {
               const htmlContent = loadedSections[section.id];
+              const returnId = location.state?.fromExerciseId;
+              const fromExercise = section.exerciseIds.includes(returnId);
+              const exerciseId = fromExercise ? returnId : section.exerciseIds[0];
               const isSecLoading = loadingSections.has(section.id);
               const secError = sectionErrors[section.id];
 
@@ -824,6 +827,11 @@ export const ReaderPage: React.FC = () => {
                         className="article-content"
                         dangerouslySetInnerHTML={{ __html: htmlContent }}
                       />
+                      {exerciseId && (
+                        <Link className="study-crosslink" to={`/practice/${chapterId}#${exerciseId}`}>
+                          {fromExercise ? '返回刚才的题目' : '做一道本节习题'} · 第 {exerciseId.split('-').pop()} 题
+                        </Link>
+                      )}
                       <ReaderNotes sectionId={section.id} />
                     </>
                   ) : isSecLoading ? (

@@ -15,6 +15,7 @@
   "reviewedAt": "2026-11-09",
   "sections": {
     "c05-s1": {
+      "exerciseIds": ["c05-ex-1", "c05-ex-2", "c05-ex-3"],
       "difficulty": "D2",
       "priority": "P0",
       "minutes": 35,
@@ -59,6 +60,7 @@
       "reviewedAt": "2026-11-09"
     },
     "c05-s2": {
+      "exerciseIds": ["c05-ex-4", "c05-ex-5"],
       "difficulty": "D2",
       "priority": "P0",
       "minutes": 40,
@@ -105,6 +107,7 @@
       "reviewedAt": "2026-11-09"
     },
     "c05-s3": {
+      "exerciseIds": ["c05-ex-6", "c05-ex-7", "c05-ex-8", "c05-ex-9", "c05-ex-15"],
       "difficulty": "D3",
       "priority": "P0",
       "minutes": 45,
@@ -151,6 +154,7 @@
       "reviewedAt": "2026-11-09"
     },
     "c05-s4": {
+      "exerciseIds": ["c05-ex-11", "c05-ex-10", "c05-ex-12", "c05-ex-13", "c05-ex-14", "c05-ex-16"],
       "difficulty": "D2",
       "priority": "P0",
       "minutes": 45,
@@ -200,6 +204,7 @@
       "reviewedAt": "2026-11-09"
     },
     "c05-s5": {
+      "exerciseIds": ["c05-ex-19", "c05-ex-17", "c05-ex-18", "c05-ex-20"],
       "difficulty": "D2",
       "priority": "P1",
       "minutes": 35,

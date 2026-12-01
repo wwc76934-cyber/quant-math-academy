@@ -1,16 +1,18 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link, useLocation, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useToast } from '../components/reader/Toast';
 import { Button } from '../components/ui/Button';
 import { loadBook } from '../features/content/loadBook';
 import { loadExercises } from '../features/content/loadChapter';
 import { Book, BookChapter, ExerciseData, ExerciseItem } from '../features/content/types';
 import { useStore } from '../features/store/store';
+import { learnPath } from '../lib/paths';
 import { formatDisplayTitle } from '../lib/format';
 
 export const PracticeSessionPage: React.FC = () => {
   const { chapterId } = useParams<{ chapterId: string }>();
   const location = useLocation();
+  const navigate = useNavigate();
   const { showToast } = useToast();
   const { store, markExercise } = useStore();
 
@@ -19,7 +21,6 @@ export const PracticeSessionPage: React.FC = () => {
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
 
-  const [currentIndex, setCurrentIndex] = useState<number>(0);
   const [showSolution, setShowSolution] = useState<boolean>(false);
 
   // Fetch book TOC and chapter exercises
@@ -35,15 +36,6 @@ export const PracticeSessionPage: React.FC = () => {
           setBook(b);
           setExerciseData(ex);
 
-          // Support deep link hash e.g. #c01-ex-3
-          if (location.hash && ex.exercises.length > 0) {
-            const cleanHash = location.hash.replace('#', '');
-            const targetIdx = ex.exercises.findIndex((item) => item.id === cleanHash);
-            if (targetIdx >= 0) {
-              setCurrentIndex(targetIdx);
-            }
-          }
-
           setLoading(false);
         }
       })
@@ -57,7 +49,7 @@ export const PracticeSessionPage: React.FC = () => {
     return () => {
       cancelled = true;
     };
-  }, [chapterId, location.hash]);
+  }, [chapterId]);
 
   const chapter: BookChapter | undefined = useMemo(() => {
     if (!book || !chapterId) return undefined;
@@ -65,7 +57,11 @@ export const PracticeSessionPage: React.FC = () => {
   }, [book, chapterId]);
 
   const exercises = useMemo(() => exerciseData?.exercises || [], [exerciseData]);
+  const currentIndex = Math.max(0, exercises.findIndex(ex => ex.id === location.hash.slice(1)));
   const currentEx: ExerciseItem | undefined = exercises[currentIndex];
+
+  const relatedSection = chapter?.sections.find(section => section.id === currentEx?.relatedSectionId);
+  useEffect(() => setShowSolution(false), [currentEx?.id]);
 
   const exRecord = currentEx ? store.exercises[currentEx.id] : undefined;
   const isCorrect = exRecord?.status === 'correct';
@@ -73,17 +69,17 @@ export const PracticeSessionPage: React.FC = () => {
 
   const goToNext = useCallback(() => {
     if (currentIndex < exercises.length - 1) {
-      setCurrentIndex((prev) => prev + 1);
+      navigate({ hash: exercises[currentIndex + 1].id }, { replace: true });
       setShowSolution(false);
     }
-  }, [currentIndex, exercises.length]);
+  }, [currentIndex, exercises, navigate]);
 
   const goToPrev = useCallback(() => {
     if (currentIndex > 0) {
-      setCurrentIndex((prev) => prev - 1);
+      navigate({ hash: exercises[currentIndex - 1].id }, { replace: true });
       setShowSolution(false);
     }
-  }, [currentIndex]);
+  }, [currentIndex, exercises, navigate]);
 
   const handleMark = useCallback(
     (correct: boolean) => {
@@ -218,6 +214,11 @@ export const PracticeSessionPage: React.FC = () => {
           <div className="exercise__solution session-card__solution" role="region" aria-label={`第 ${currentEx.number} 题解析`}>
             <div className="session-card__solution-label">解析</div>
             <div className="prose" dangerouslySetInnerHTML={{ __html: currentEx.solutionHtml }} />
+            {chapter && relatedSection && (
+              <Link className="study-crosslink" to={learnPath(chapter.id, relatedSection.id)} state={{ fromExerciseId: currentEx.id }}>
+                回看 {relatedSection.number} {relatedSection.title}
+              </Link>
+            )}
           </div>
         )}
       </article>

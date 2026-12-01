@@ -62,7 +62,8 @@ describe('HomePage', () => {
     expect(screen.getByText('34 章')).toBeInTheDocument();
     expect(screen.getAllByText('219 节').length).toBeGreaterThan(0);
     expect(screen.getByText('698 道习题')).toBeInTheDocument();
-    expect(screen.getByText('3,276 条独立公式')).toBeInTheDocument();
+    const equations = realBook.chapters.reduce((n: number, ch: {stats: {displayEquations: number}}) => n + ch.stats.displayEquations, 0);
+    expect(screen.getByText(`${equations.toLocaleString('en-US')} 条独立公式`)).toBeInTheDocument();
       });
 
   it('renders empty start state when no lastLocation exists', async () => {
@@ -76,9 +77,9 @@ describe('HomePage', () => {
 
     await screen.findByRole('heading', { level: 1, name: '量化数学进阶教材' });
 
-    expect(screen.getByText('从第 1 章读起，或先选一条路径')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /正交补与投影定理/ })).toHaveAttribute('href', '/learn/c05#c05-s3');
     expect(screen.getByRole('link', { name: '从第 1 章开始' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: '查看完整目录' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: '按目标选路径' })).toBeInTheDocument();
   });
 
   it('renders continue reading card when lastLocation points to a pilot chapter', async () => {
@@ -115,7 +116,7 @@ describe('HomePage', () => {
       </StoreProvider>
     );
 
-    await screen.findByRole('heading', { level: 1, name: '量化数学进阶教材' });
+    await screen.findByRole('heading', { level: 1, name: /11.4 概率不等式/ });
 
     // Should display Continue Learning card for C11
     expect(screen.getByText(/第11章/)).toBeInTheDocument();
