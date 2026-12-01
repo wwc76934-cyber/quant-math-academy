@@ -115,6 +115,21 @@ describe('T03 HTML 渲染管线单元测试 (render.test.mjs)', () => {
     assert.ok(!collector[0].latex.includes('\\tag'), 'latex 源码中不得残留 \\tag');
   });
 
+  test('相邻正文和公式各自成块，保留公式编号', () => {
+    const html = renderMarkdownChunk('因此得到：\n   $$x^2\\tag{1.2}$$其中 $x>0$。', { chapterId: 'c01' });
+
+    assert.match(html, /^<p>因此得到：<\/p>\s*<div class="equation" id="c01-eq-1\.2"/);
+    assert.match(html, /<\/div>\s*<p>其中 <span class="math math-inline"/);
+  });
+
+  test('公式和后续说明保留在有序列表的原条目里', () => {
+    const markdown = '1. 先整理：\n   $$x=y+1$$\n   其中 $y>0$。\n2. 代入。';
+    const html = renderMarkdownChunk(markdown, { chapterId: 'c01' });
+
+    assert.match(html, /<ol>\s*<li>先整理：\s*<div class="equation"/);
+    assert.match(html, /其中 <span class="math math-inline"[\s\S]*?<\/li>\s*<li>代入。<\/li>/);
+  });
+
   test('8. 真实表格 → <table>、单元格文本完整且包裹 table-wrap', () => {
     const tableMd = `
 | 准则 | 适用场景 | 功效比较 |

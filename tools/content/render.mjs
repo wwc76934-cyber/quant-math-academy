@@ -172,7 +172,7 @@ export function renderMarkdownChunk(markdown, options = {}) {
 
   let text = markdown;
 
-  // 1. Extract display equations `$$ ... $$` FIRST (preserving line indent for nested lists)
+  // Extract display equations first, preserving indentation for Markdown lists.
   const displayEquations = [];
   text = text.replace(/([ \t]*)\$\$([\s\S]+?)\$\$/g, (match, indent, rawTex) => {
     const tagMatch = rawTex.match(/\\tag\{(\d+\.\d+)\}/) || rawTex.match(/\\tag\((\d+\.\d+)\)/);
@@ -202,7 +202,7 @@ export function renderMarkdownChunk(markdown, options = {}) {
     const renderedHtml = `<div class="equation"${idAttr} data-latex="${escapedLatex}"><div class="equation__body"><!--QMA_MATH_START-->${katexHtml}<!--QMA_MATH_END--></div>${numSpan}</div>`;
 
     const tokenName = `QMA_DISPLAY_MATH_${displayEquations.length}_TOKEN`;
-    displayEquations.push({ html: renderedHtml, token: tokenName });
+    displayEquations.push(renderedHtml);
     return `${indent}${tokenName}`;
   });
 
@@ -218,23 +218,25 @@ export function renderMarkdownChunk(markdown, options = {}) {
   // 5. Wrap tables
   html = wrapTables(html);
 
-  // 6. Restore inline math
-  html = restoreInlineMath(html, mathList, chapterId, sectionId);
-
-  // 7. Restore display equations
-  for (let d = 0; d < displayEquations.length; d++) {
-    const item = displayEquations[d];
-    const token = item.token;
-    // If marked wrapped the token in <p>...</p>, unwrap it
-    const pTokenRegex = new RegExp(`<p>\\s*${token}\\s*<\\/p>`, 'g');
-    if (pTokenRegex.test(html)) {
-      html = html.replace(pTokenRegex, item.html);
-    } else {
-      html = html.split(token).join(item.html);
-    }
+  if (displayEquations.length) {
+    const displayToken = /(QMA_DISPLAY_MATH_\d+_TOKEN)/g;
+    // Marked may put a display placeholder in the same paragraph as prose.
+    // Close that paragraph around the equation without disturbing its list item.
+    html = html.replace(/<p>([\s\S]*?)<\/p>/g, (paragraph, body) => {
+      const parts = body.split(displayToken);
+      if (parts.length === 1) return paragraph;
+      return parts.map((part, index) => {
+        if (index % 2) return part;
+        const prose = part.trim();
+        return prose ? `<p>${prose}</p>` : '';
+      }).join('\n');
+    });
+    html = html.replace(/QMA_DISPLAY_MATH_(\d+)_TOKEN/g, (token, index) => {
+      return displayEquations[Number(index)] ?? token;
+    });
   }
 
-  return html.trim();
+  return restoreInlineMath(html, mathList, chapterId, sectionId).trim();
 }
 
 /**

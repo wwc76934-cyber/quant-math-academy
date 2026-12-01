@@ -755,7 +755,9 @@ $$R(\boldsymbol\theta,\delta^{JS})=p-(p-2)^2\,\mathbb E_{\boldsymbol\theta}\!\le
 
 **证明**
 
-第一步，建立 Stein 恒等式。设 $g:\mathbb R^p\to\mathbb R$ 在每个坐标方向上绝对连续，偏导数 $\partial g/\partial x_i$ 可积，且 $\lim_{|t|\to\infty}g(x_1,\dots,t,\dots,x_p)\,\varphi(t)=0$，其中 $\varphi$ 为标准正态密度。对 $\boldsymbol Z\sim N_p(\boldsymbol 0,\boldsymbol I_p)$ 与 $\boldsymbol X=\boldsymbol\theta+\boldsymbol Z$，作分部积分。利用 $z\varphi(z)=-\varphi'(z)$，并对除第 $i$ 个以外的 $p-1$ 个坐标逐层积分，得
+第一步，建立 Stein 恒等式。设 $g:\mathbb R^p\to\mathbb R$ 在每个坐标方向上绝对连续，偏导数 $\partial g/\partial x_i$ 可积，且满足边界条件
+$$\lim_{|t|\to\infty}g(x_1,\dots,t,\dots,x_p)\,\varphi(t)=0,$$
+其中 $\varphi$ 为标准正态密度。对 $\boldsymbol Z\sim N_p(\boldsymbol 0,\boldsymbol I_p)$ 与 $\boldsymbol X=\boldsymbol\theta+\boldsymbol Z$，作分部积分。利用 $z\varphi(z)=-\varphi'(z)$，并对除第 $i$ 个以外的 $p-1$ 个坐标逐层积分，得
 $$\mathbb E\bigl[(X_i-\theta_i)\,g(\boldsymbol X)\bigr]=\int_{\mathbb R}z_i\,g(\boldsymbol\theta+z)\,\varphi(z_i)\,\mathrm dz_i,$$
 $$=-\int_{\mathbb R}g(\boldsymbol\theta+z)\,\varphi'(z_i)\,\mathrm dz_i=\int_{\mathbb R}\frac{\partial g}{\partial z_i}(\boldsymbol\theta+z)\,\varphi(z_i)\,\mathrm dz_i=\mathbb E\left[\frac{\partial g}{\partial x_i}(\boldsymbol X)\right].$$
 边界项为零由 $g\varphi$ 在无穷远衰减保证。这就是 Stein 恒等式。
@@ -797,7 +799,8 @@ $$\delta^{JS+}(\boldsymbol X)=\max\left\{0,\,1-\frac{p-2}{S}\right\}\boldsymbol 
 
 $p=5\ge3$，故定理 22.16 适用。先算 $S=\|\boldsymbol X\|^2=2.4^2+1.6^2+0.8^2+0.3^2+(-0.5)^2=5.76+2.56+0.64+0.09+0.25=9.30$。收缩因子为
 $$c=1-\frac{(p-2)\sigma^2}{S}=1-\frac{3}{9.30}=1-0.32258=0.67742>0,$$
-正部修正不起作用，$\delta^{JS}=c\boldsymbol X=(1.626,\,1.084,\,0.542,\,0.203,\,-0.339)^\top$。
+正部修正不起作用，估计量为
+$$\delta^{JS}=c\boldsymbol X=(1.626,\,1.084,\,0.542,\,0.203,\,-0.339)^\top.$$
 
 风险方面，$R(\boldsymbol\theta,\boldsymbol X)=p\sigma^2=5$，而
 $$R(\boldsymbol\theta,\delta^{JS})=5-9\,\mathbb E\left[\frac{1}{S}\right]\le5-\frac{9}{5+\|\boldsymbol\theta\|^2}.$$

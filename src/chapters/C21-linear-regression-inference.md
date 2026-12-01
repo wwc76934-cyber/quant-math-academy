@@ -543,24 +543,28 @@ $$\operatorname{Var}(\hat{\boldsymbol\beta}_R)=\sigma^2(A-D),\qquad \operatornam
 
 **证明**
 
-约束为真时 $\hat{\boldsymbol\beta}_R$ 无偏，且由式（21.13）与 $A$、$R$、$\boldsymbol r$ 非随机，
-$$\hat{\boldsymbol\beta}_R=\hat{\boldsymbol\beta}-AR^\top(RAR^\top)^{-1}R\hat{\boldsymbol\beta}+AR^\top(RAR^\top)^{-1}\boldsymbol r=(I_p-D)\hat{\boldsymbol\beta}+AR^\top(RAR^\top)^{-1}\boldsymbol r .$$
-于是
-$$\operatorname{Var}(\hat{\boldsymbol\beta}_R)=(I_p-D)\operatorname{Var}(\hat{\boldsymbol\beta})(I_p-D)^\top=\sigma^2(I_p-D)A(I_p-D).$$
-展开 $(I_p-D)A(I_p-D)=A-DA-AD^\top+DAD^\top$。逐项化简：由 $DA=AR^\top(RAR^\top)^{-1}RA^2$ 并不直接对称，改用 $AD=AR^\top(RAR^\top)^{-1}RA=D$（因为 $ARA R^\top(RA R^\top)^{-1}=I_q$ 使中间部分相消），同理 $DA=D$。再由 $DAD=D$（幂等性：$D^2=AR^\top(RAR^\top)^{-1}RAR^\top(RAR^\top)^{-1}RA=D$），得
-$$(I_p-D)A(I_p-D)=A-D-D+D=A-D,$$
-即 $\operatorname{Var}(\hat{\boldsymbol\beta}_R)=\sigma^2(A-D)$，两式相减得 $\operatorname{Var}(\hat{\boldsymbol\beta})-\operatorname{Var}(\hat{\boldsymbol\beta}_R)=\sigma^2 D$。
+约束为真时 $\hat{\boldsymbol\beta}_R$ 无偏。记 $C=(RAR^\top)^{-1}$、$H=AR^\top C R$，由式（21.13）得
+$$\hat{\boldsymbol\beta}_R=(I_p-H)\hat{\boldsymbol\beta}+AR^\top C\boldsymbol r.$$
+由于 $A$、$R$、$\boldsymbol r$ 非随机，且无约束估计量的协方差为 $\sigma^2 A$，
+$$\operatorname{Var}(\hat{\boldsymbol\beta}_R)=\sigma^2(I_p-H)A(I_p-H)^\top.$$
+由 $A$ 和 $C$ 的对称性可得 $HA=AH^\top=D$。利用 $C(RAR^\top)C=C$，
+$$HAH^\top=AR^\top C(RAR^\top)C RA=AR^\top C RA=D.$$
+代入得到
+$$(I_p-H)A(I_p-H)^\top=A-HA-AH^\top+HAH^\top=A-D.$$
+因此 $\operatorname{Var}(\hat{\boldsymbol\beta})-\operatorname{Var}(\hat{\boldsymbol\beta}_R)=\sigma^2 D$。
 
-最后验证 $D$ 半正定。令 $B=AR^\top(RAR^\top)^{-1/2}$，其中 $(RAR^\top)^{-1/2}$ 是正定矩阵 $RAR^\top$ 的逆平方根（由对称正定矩阵的谱分解存在）。则
-$$D=AR^\top(RAR^\top)^{-1}RA=(AR^\top(RAR^\top)^{-1/2})((RAR^\top)^{-1/2}RA)=BB^\top,$$
-因为 $(RAR^\top)^{-1/2}$ 对称且 $(RAR^\top)^{-1/2}RAR^\top(RAR^\top)^{-1/2}=I_q$。对任意 $\boldsymbol c$，$\boldsymbol c^\top D\boldsymbol c=\boldsymbol c^\top BB^\top\boldsymbol c=\lVert B^\top\boldsymbol c\rVert^2\ge 0$，故 $D$ 半正定，从而对任意线性组合 $\boldsymbol c^\top\hat{\boldsymbol\beta}$，受限估计量的方差不大于无约束估计量的方差。
+最后验证 $D$ 半正定。对任意 $\boldsymbol c\in\mathbb R^p$，
+$$\boldsymbol c^\top D\boldsymbol c=(RA\boldsymbol c)^\top C(RA\boldsymbol c)\ge 0,$$
+其中 $C=(RAR^\top)^{-1}$ 正定。因此任意线性组合 $\boldsymbol c^\top\hat{\boldsymbol\beta}_R$ 的方差不大于 $\boldsymbol c^\top\hat{\boldsymbol\beta}$ 的方差。
 
 □
 
 这一定理是偏差—方差权衡在线性模型中的精确表现：加入正确的约束换来了方差的严格下降（在 $R^\top$ 的列空间方向上），代价是若约束错误则引入偏差。它也解释了为什么 $F$ 检验的势（power）随约束偏离程度增大而提高。
 接下来把残差平方和的差写成 $R\hat{\boldsymbol\beta}-\boldsymbol r$ 的二次型。记 $RSS=y^\top My$（定理 21.4），$RSS_R=(y-X\hat{\boldsymbol\beta}_R)^\top(y-X\hat{\boldsymbol\beta}_R)$。由式（21.13），
 $$y-X\hat{\boldsymbol\beta}_R=y-X\hat{\boldsymbol\beta}+XAR^\top(RAR^\top)^{-1}(R\hat{\boldsymbol\beta}-\boldsymbol r)=My+XAR^\top(RAR^\top)^{-1}(R\hat{\boldsymbol\beta}-\boldsymbol r).$$
-记 $\boldsymbol d=R\hat{\boldsymbol\beta}-\boldsymbol r$，$K=AR^\top(RAR^\top)^{-1}$，则 $RSS_R=(y^\top M+\boldsymbol d^\top K^\top X^\top)(My+XK\boldsymbol d)$。展开四项：$y^\top My=RSS$；$y^\top MXK\boldsymbol d=0$ 与 $\boldsymbol d^\top K^\top X^\top My=0$，因为 $MX=0$（定理 21.4）；而 $\boldsymbol d^\top K^\top XX K\boldsymbol d=\boldsymbol d^\top(RAR^\top)^{-1}RA X^\top X A R^\top(RAR^\top)^{-1}\boldsymbol d=\boldsymbol d^\top(RAR^\top)^{-1}\boldsymbol d$，用了 $X^\top XA=I_p$。于是
+记 $\boldsymbol d=R\hat{\boldsymbol\beta}-\boldsymbol r$、$K=AR^\top(RAR^\top)^{-1}$。由 $MX=0$（定理 21.4），$My$ 与 $XK\boldsymbol d$ 正交。利用 $AX^\top XA=A$，得到
+$$K^\top X^\top X K=(RAR^\top)^{-1}RAR^\top(RAR^\top)^{-1}=(RAR^\top)^{-1}.$$
+所以 $RSS_R=RSS+\boldsymbol d^\top K^\top X^\top X K\boldsymbol d$，即
 $$RSS_R-RSS=(R\hat{\boldsymbol\beta}-\boldsymbol r)^\top[R(X^\top X)^{-1}R^\top]^{-1}(R\hat{\boldsymbol\beta}-\boldsymbol r).\tag{21.14}$$
 这个恒等式是纯粹的代数事实，不依赖任何分布假设，也不依赖原假设是否成立；它把「约束被数据拒绝的程度」直接翻译为拟合损失的增量。
 

@@ -1304,13 +1304,20 @@
 .equation__body {
   min-width: 0;
   overflow-x: auto;
-  overflow-y: hidden;
-  padding: 2px 0;
+  padding: 0.35em 0.125em;
 }
 .equation .katex-display {
   margin: 0;
-  overflow-x: auto;
-  overflow-y: hidden;
+  width: max-content;
+  min-width: 100%;
+}
+@media print {
+  .equation__body {
+    overflow: visible;
+  }
+  .equation .katex-display {
+    width: auto;
+  }
 }
 .equation__number {
   font-size: var(--text-label);
@@ -1384,6 +1391,13 @@
 .math.math-inline {
   line-height: 1;
   white-space: normal;
+}
+@media (max-width: 640px) {
+  .math-inline .katex .katex-base {
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
 }
 
 /* ---------- Reader: environments ----------
